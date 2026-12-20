@@ -1,11 +1,16 @@
 /*
- * Copyright (c) 2024 Your Name
+ * Copyright (c) 2026 Ishan
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * Tiny Tapeout flow check: 8-bit counter.
+ * Counts up on every rising clk edge while ui_in[0] is high; wraps 255 -> 0.
+ * Synchronous active-low reset (rst_n). Flops are not zero at power-up,
+ * so the count is undefined until rst_n has been low for at least one clock.
  */
 
 `default_nettype none
 
-module tt_um_example (
+module tt_um_ishanjoshi27_counter (
     input  wire [7:0] ui_in,    // Dedicated inputs
     output wire [7:0] uo_out,   // Dedicated outputs
     input  wire [7:0] uio_in,   // IOs: Input path
@@ -16,12 +21,22 @@ module tt_um_example (
     input  wire       rst_n     // reset_n - low to reset
 );
 
-  // All output pins must be assigned. If not used, assign to 0.
-  assign uo_out  = ui_in + uio_in;  // Example: ou_out is the sum of ui_in and uio_in
-  assign uio_out = 0;
-  assign uio_oe  = 0;
+  reg [7:0] count;
 
-  // List all unused inputs to prevent warnings
-  wire _unused = &{ena, clk, rst_n, 1'b0};
+  always @(posedge clk) begin
+    if (!rst_n)
+      count <= 8'd0;
+    else if (ui_in[0])
+      count <= count + 8'd1;
+  end
+
+  assign uo_out  = count;
+
+  // Bidirectional pins unused: drive 0 and keep them as inputs.
+  assign uio_out = 8'b0;
+  assign uio_oe  = 8'b0;
+
+  // List all unused inputs to prevent lint warnings
+  wire _unused = &{ena, ui_in[7:1], uio_in, 1'b0};
 
 endmodule
